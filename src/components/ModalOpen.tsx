@@ -10,7 +10,7 @@ import InputButton from './InputButton'
 import InputUrl from './InputUrl'
 
 import style from '../libs/style'
-import publicStyles from '../config/styles.json'
+import { loadPublicStyles } from '../config/runtime'
 
 type PublicStyleProps = {
   url: string
@@ -52,6 +52,7 @@ type ModalOpenInternalProps = {
 
 type ModalOpenState = {
   styleUrl: string
+  galleryStyles: any[]
   error?: string | null
   activeRequest?: any
   activeRequestUrl?: string | null
@@ -61,8 +62,19 @@ class ModalOpenInternal extends React.Component<ModalOpenInternalProps, ModalOpe
   constructor(props: ModalOpenInternalProps) {
     super(props);
     this.state = {
-      styleUrl: ""
+      styleUrl: "",
+      galleryStyles: []
     };
+  }
+
+  async componentDidMount() {
+    try {
+      const styles = await loadPublicStyles()
+      this.setState({ galleryStyles: styles || [] })
+    } catch (e) {
+      // fallback already handled in loader; keep empty if it still fails
+      console.warn('[atlas] Unable to load public styles:', e)
+    }
   }
 
   clearError() {
@@ -211,7 +223,7 @@ class ModalOpenInternal extends React.Component<ModalOpenInternalProps, ModalOpe
 
   render() {
     const t = this.props.t;
-    const styleOptions = publicStyles.map(style => {
+    const styleOptions = (this.state.galleryStyles || []).map(style => {
       return <PublicStyle
         key={style.id}
         url={style.url}

@@ -12,7 +12,7 @@ import ModalSourcesTypeEditor, { EditorMode } from './ModalSourcesTypeEditor'
 
 import style from '../libs/style'
 import { deleteSource, addSource, changeSource } from '../libs/source'
-import publicSources from '../config/tilesets.json'
+import { loadPublicTilesets } from '../config/runtime'
 
 
 type PublicSourceProps = {
@@ -276,7 +276,24 @@ type ModalSourcesInternalProps = {
   onStyleChanged(...args: unknown[]): unknown
 } & WithTranslation;
 
-class ModalSourcesInternal extends React.Component<ModalSourcesInternalProps> {
+type ModalSourcesState = {
+  publicSources: Record<string, any>
+}
+
+class ModalSourcesInternal extends React.Component<ModalSourcesInternalProps, ModalSourcesState> {
+  constructor(props: ModalSourcesInternalProps) {
+    super(props)
+    this.state = { publicSources: {} }
+  }
+
+  async componentDidMount() {
+    try {
+      const sources = await loadPublicTilesets()
+      this.setState({ publicSources: sources || {} })
+    } catch (e) {
+      console.warn('[atlas] Unable to load public tilesets:', e)
+    }
+  }
   stripTitle(source: SourceSpecification & {title?: string}): SourceSpecification {
     const strippedSource = {...source}
     delete strippedSource['title']
@@ -298,8 +315,9 @@ class ModalSourcesInternal extends React.Component<ModalSourcesInternalProps> {
       />
     })
 
-    const tilesetOptions = Object.keys(publicSources).filter((sourceId: string) => !(sourceId in mapStyle.sources)).map((sourceId: string) => {
-      const source = publicSources[sourceId as keyof typeof publicSources] as SourceSpecification & {title: string};
+    const ps = this.state.publicSources
+    const tilesetOptions = Object.keys(ps).filter((sourceId: string) => !(sourceId in mapStyle.sources)).map((sourceId: string) => {
+      const source = ps[sourceId as keyof typeof ps] as SourceSpecification & {title: string};
       return <PublicSource
         key={sourceId}
         id={sourceId}
